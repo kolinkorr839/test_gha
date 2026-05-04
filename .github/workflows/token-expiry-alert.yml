@@ -1,0 +1,23 @@
+  name: Token Expiry Alert
+                                                                                                          t
+  on:
+    schedule:
+      - cron: '0 9 * * 1'  # Every Monday at 9 AM UTC
+    workflow_dispatch:
+
+  jobs:
+    check-expiry:
+      runs-on: ubuntu-latest
+      steps:
+        - name: Calculate days until expiry
+          id: expiry
+          run: |
+            EXPIRY_EPOCH=$(date -d "${{ vars.GHA_DEPLOY_ACCESS_TOKEN_EXPIRES_AT }}" +%s)
+            TODAY_EPOCH=$(date +%s)
+            DAYS=$(( (EXPIRY_EPOCH - TODAY_EPOCH) / 86400 ))
+            echo "days=$DAYS" >> $GITHUB_OUTPUT
+            echo "Days until GHA_DEPLOY_ACCESS_TOKEN expires: $DAYS"
+
+        - name: Send Slack alert
+          if: ${{ fromJSON(steps.expiry.outputs.days) <= 30 }}
+          run: echo "Alert would fire - ${{ steps.expiry.outputs.days }} days remaining"
